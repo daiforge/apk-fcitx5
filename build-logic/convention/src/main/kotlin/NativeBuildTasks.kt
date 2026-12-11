@@ -11,7 +11,13 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.MapProperty
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.withType
@@ -150,5 +156,28 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
 fun Task.runAfterNativeBuild(project: Project) {
     project.tasks.withType<ExternalNativeBuildTask>().all externalNativeBuild@{
         this@runAfterNativeBuild.mustRunAfter(this@externalNativeBuild)
+    }
+}
+
+
+/**
+ * Generate compact ClearURLs rules as a normal cacheable asset-producing task.
+ * Keeping the file transformation out of MergeSourceSetFolders.doLast avoids
+ * retaining the Kotlin build-script instance in the Android merge task.
+ */
+abstract class ClearUrlsRulesTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val inputFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val parsed = groovy.json.JsonSlurper().parse(inputFile.get().asFile)
+        val output = outputDirectory.get().asFile.resolve("data.min.json")
+        output.parentFile.mkdirs()
+        output.writeText(groovy.json.JsonOutput.toJson(parsed))
     }
 }
