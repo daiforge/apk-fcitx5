@@ -48,9 +48,12 @@ fun Project.getCxxAbiInfo(): CxxAbiInfo {
     val model = jsonTask.abiModel()
     // AGP exposes a configuration-time placeholder here on Termux.
     // Resolve cmake through the process PATH when the install task executes.
+    val cxxRoot = generateSequence(model.cxxBuildFolder) { it.parentFile }
+        .firstOrNull { it.name == ".cxx" }
+        ?: error("Cannot locate .cxx directory for $path")
     return CxxAbiInfo(
         cmakeExecutable = "cmake",
-        cxxBuildFolder = model.cxxBuildFolder.absolutePath
+        cxxBuildFolder = cxxRoot.absolutePath
     )
 }
 
@@ -79,10 +82,28 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
         execOperations.exec(action).assertNormalExitValue()
     }
 
+    private fun resolveBuildFolder(root: File): File {
+        val candidates = root.walkTopDown()
+            .filter { cache ->
+                cache.isFile &&
+                    cache.name == "CMakeCache.txt" &&
+                    File(cache.parentFile, "cmake_install.cmake").isFile
+            }
+            .filter { cache ->
+                val entries = cache.readLines()
+                entries.contains("CMAKE_BUILD_TYPE:STRING=Debug") &&
+                    cache.parentFile.invariantSeparatorsPath.endsWith("/arm64-v8a")
+            }
+            .map { it.parentFile }
+            .toList()
+        return candidates.firstOrNull()
+            ?: error("No completed Debug/arm64-v8a CMake build found under $root")
+    }
+
     @TaskAction
     fun execute() {
         val cmake = cmakeExecutable.get()
-        val buildFolder = cxxBuildFolder.get()
+        val buildFolder = resolveBuildFolder(File(cxxBuildFolder.get())).absolutePath
         val buildTarget = this.buildTarget.getOrElse("")
         val installComponent = this.installComponent.getOrElse("")
         val destDir = this.destDir.get()
