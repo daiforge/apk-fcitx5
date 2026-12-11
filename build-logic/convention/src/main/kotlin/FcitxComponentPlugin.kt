@@ -73,25 +73,27 @@ class FcitxComponentPlugin : Plugin<Project> {
         } else {
             "installLibrary$componentName[${sourceProject.name}]"
         }
-        val abiInfo = sourceProject.getCxxAbiInfo()
-        val task = project.tasks.register<CMakeBuildInstallTask>(taskName) {
-            cmakeExecutable.set(abiInfo.cmakeExecutable)
-            cxxBuildFolder.set(abiInfo.cxxBuildFolder)
-            buildTarget.set(target)
-            installComponent.set(component)
-            destDir.set(project.assetsDir)
-            mustRunAfter(sourceProject.tasks.withType<ExternalNativeBuildJsonTask>())
-            doLast {
-                val ext = project.extensions.getByName<FcitxComponentExtension>(EXTENSION)
-                ext.modifyFiles.forEach { (path, function) ->
-                    val file = project.assetsDir.resolve(path)
-                    if (file.exists()) {
-                        function.invoke(file)
+        project.gradle.projectsEvaluated {
+            val abiInfo = sourceProject.getCxxAbiInfo()
+            val task = project.tasks.register<CMakeBuildInstallTask>(taskName) {
+                cmakeExecutable.set(abiInfo.cmakeExecutable)
+                cxxBuildFolder.set(abiInfo.cxxBuildFolder)
+                buildTarget.set(target)
+                installComponent.set(component)
+                destDir.set(project.assetsDir)
+                mustRunAfter(sourceProject.tasks.withType<ExternalNativeBuildJsonTask>())
+                doLast {
+                    val ext = project.extensions.getByName<FcitxComponentExtension>(EXTENSION)
+                    ext.modifyFiles.forEach { (path, function) ->
+                        val file = project.assetsDir.resolve(path)
+                        if (file.exists()) {
+                            function.invoke(file)
+                        }
                     }
                 }
             }
+            project.tasks.getByName(INSTALL_TASK).dependsOn(task)
         }
-        project.tasks.getByName(INSTALL_TASK).dependsOn(task)
     }
 
     private fun registerCleanTask(project: Project) {
