@@ -54,8 +54,10 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
     abstract val execOperations: ExecOperations
 
     @get:Input
-    @get:Optional
-    abstract val cxxAbiModel: Property<CxxAbiModel>
+    abstract val cmakeExecutable: Property<String>
+
+    @get:Input
+    abstract val cxxBuildFolder: Property<String>
 
     @get:Input
     @get:Optional
@@ -74,16 +76,16 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
 
     @TaskAction
     fun execute() {
-        val cxxAbiModel = this.cxxAbiModel.get()
+        val cmake = cmakeExecutable.get()
+        val buildFolder = cxxBuildFolder.get()
         val buildTarget = this.buildTarget.getOrElse("")
         val installComponent = this.installComponent.getOrElse("")
         val destDir = this.destDir.get()
-        val cmake = cxxAbiModel.variant.module.cmake!!.cmakeExe!!
         if (buildTarget.isNotEmpty()) {
             exec {
                 commandLine(
                     cmake,
-                    "--build", cxxAbiModel.cxxBuildFolder,
+                    "--build", buildFolder,
                     "--target", buildTarget
                 )
             }
