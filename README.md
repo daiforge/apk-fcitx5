@@ -1,162 +1,192 @@
-# fcitx5-android
+# apk-fcitx5（Termux 单机编译版）
 
-[Fcitx5](https://github.com/fcitx/fcitx5) input method framework and engines ported to Android.
+这是个人使用的 Fcitx5 Android 项目仓库，主要在 Android 手机的 Termux 环境中编译。项目源码、预编译库和构建环境分开管理，换手机时按本文重新部署即可。
 
-## Download
+## 1. 仓库结构
 
-[<img src="https://github.com/rubenpgrady/get-it-on-github/raw/refs/heads/main/get-it-on-github.png" alt="Git it on GitHub" width="207" height="80">](https://github.com/fcitx5-android/fcitx5-android/releases/latest)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" width="207" height="80">](https://f-droid.org/packages/org.fcitx.fcitx5.android)
-[<img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="207" height="80">](https://play.google.com/store/apps/details?id=org.fcitx.fcitx5.android)
+所有项目统一放在 **$HOME/projects**：
 
-You can also download the **latest CI build** on our Jeninks server: [![build status](https://img.shields.io/jenkins/build.svg?jobUrl=https://jenkins.fcitx-im.org/job/android/job/fcitx5-android/)](https://jenkins.fcitx-im.org/job/android/job/fcitx5-android/)
+| 目录 | 用途 | GitHub 仓库 |
+|---|---|---|
+| ~/projects/apk-fcitx5 | Android 主项目 | [daiforge/apk-fcitx5](https://github.com/daiforge/apk-fcitx5) |
+| ~/projects/libs-prebuilt | Android 原生预编译库 | [daiforge/libs-prebuilt](https://github.com/daiforge/libs-prebuilt) |
 
-> [!NOTE]
-> APKs downloaded from GitHub Release/F-Droid/Jenkins have the same signature, which means they're compatible when upgrading, but Google Play's do not.
-> <details>
-> <summary>(click here for detailed signature info)</summary>
-> <ul>
-> <li>Package Name: <code>org.fcitx.fcitx5.android</code></li>
-> <li>Certificate SHA-256 fingerprint:</li>
-> <ul>
-> <li>GitHub Release/Jenkins/F-Droid</li>
-> <code>E4:DB:1E:9E:DF:F1:36:29:D0:7D:E4:BB:F8:16:5F:E9:BD:85:57:AB:55:09:26:72:DA:8E:40:DB:E4:84:EC:D7</code>
-> <li>Google Play</li>
-> <code>06:53:6F:F6:E8:76:C0:14:E1:4B:44:6F:61:FA:2B:80:9E:06:67:39:A1:D1:17:0D:0A:7A:89:88:4C:48:00:33</code>
-> </ul>
-> </ul>
-> </details>
+**libs-prebuilt 是独立仓库**，不放在主项目目录中，也不通过主项目的 Git 子模块初始化。主项目构建脚本会自动从主项目的上一级目录查找它：
 
-In case you want Fcitx5 on other platforms: [macOS](https://github.com/fcitx-contrib/fcitx5-macos), [iOS](https://github.com/fcitx-contrib/fcitx5-ios), [HarmonyOS](https://github.com/fcitx-contrib/fcitx5-harmony), [ChromeOS](https://github.com/fcitx-contrib/fcitx5-chrome), [Windows](https://github.com/fcitx-contrib/fcitx5-windows); or [try Fcitx5 in the browser](https://fcitx-contrib.github.io/online/index.html)
+**~/projects/apk-fcitx5 → ~/projects/libs-prebuilt**
 
-## Project status
+主项目的 .gitmodules 中其余源码依赖仍按 Git 子模块管理，首次部署主项目时需要初始化这些源码子模块。
 
-### Supported Languages
+## 2. 新手机首次部署
 
-- English (with spell check)
-- Chinese
-  - Pinyin, Shuangpin, Wubi, Cangjie and custom tables (built-in, powered by [fcitx5-chinese-addons](https://github.com/fcitx/fcitx5-chinese-addons))
-  - Zhuyin/Bopomofo (via [Chewing Plugin](./plugin/chewing))
-  - Jyutping (via [Jyutping Plugin](./plugin/jyutping/), powered by [libime-jyutping](https://github.com/fcitx/libime-jyutping))
-- Vietnamese (via [UniKey Plugin](./plugin/unikey), supports Telex, VNI and VIQR)
-- Japanese (via [Anthy Plugin](./plugin/anthy))
-- Korean (via [Hangul Plugin](./plugin/hangul))
-- Sinhala (via [Sayura Plugin](./plugin/sayura))
-- Thai (via [Thai Plugin](./plugin/thai))
-- Generic (via [RIME Plugin](./plugin/rime), supports importing custom schemas)
+### 2.1 Termux 基础环境
 
-### Implemented Features
+安装 Termux 后，准备 Git 和 SSH。GitHub SSH 访问需要先在新手机配置 SSH Key，并将公钥添加到 GitHub 账户。
 
-- Virtual Keyboard (layout not customizable yet)
-- Expandable candidate view
-- Clipboard management (plain text only)
-- Theming (custom color scheme, background image and dynamic color aka monet color after Android 12)
-- Popup preview on key press
-- Long press popup keyboard for convenient symbol input
-- Symbol and Emoji picker
-- Plugin System for loading addons from other installed apk
-- Floating candidates panel when using physical keyboard
+~~~sh
+pkg update
+pkg install git openssh
+mkdir -p "$HOME/projects"
+~~~
 
-### Planned Features
+确认 SSH 可以访问 GitHub：
 
-- Customizable keyboard layout
-- More input methods (via plugin)
+~~~sh
+ssh -T git@github.com
+~~~
 
-## Screenshots
+### 2.2 克隆主项目和源码子模块
 
-|拼音, Material Light theme, key border enabled|自然码双拼, Pixel Dark theme, key border disabled|
-|:-:|:-:|
-|<img src="https://github.com/fcitx5-android/fcitx5-android/assets/13914967/bd429247-62d9-4c78-bab8-70ef3ce47588" width="360px">|<img src="https://github.com/fcitx5-android/fcitx5-android/assets/13914967/3ae969c1-7ed0-4f92-a5df-19dc8c90a8c3" width="360px">|
+首次克隆时初始化主项目中声明的源码子模块：
 
-|Emoji picker, Pixel Light theme, key border enabled|Symbol picker, Material Dark theme, key border disabled|
-|:-:|:-:|
-|<img src="https://user-images.githubusercontent.com/13914967/202181845-6a5f6bb2-a877-468c-851a-fd7e66e64ed4.png" width="360px">|<img src="https://user-images.githubusercontent.com/13914967/202181861-dd253439-1d5e-4f5f-9535-934f28796a6b.png" width="360px">|
+~~~sh
+cd "$HOME/projects"
+git clone --recurse-submodules git@github.com:daiforge/apk-fcitx5.git
+~~~
 
-## Get involved
+如果主项目已经克隆，但源码子模块尚未下载，可在主项目目录执行：
 
-Trello kanban: https://trello.com/b/gftk6ZdV/kanban
+~~~sh
+git -C "$HOME/projects/apk-fcitx5" submodule update --init --recursive
+~~~
 
-Matrix Room: https://matrix.to/#/#fcitx5-android:mozilla.org
+### 2.3 单独克隆预编译库
 
-Discuss on Telegram: [@fcitx5_android_group](https://t.me/fcitx5_android_group) ([@fcitx5_android](https://t.me/fcitx5_android) originally)
+在 **~/projects** 下单独克隆，不要把它克隆到 apk-fcitx5 里面：
 
-## Build
+~~~sh
+cd "$HOME/projects"
+git clone --depth 1 --single-branch --branch master git@github.com:daiforge/libs-prebuilt.git
+~~~
 
-### Dependencies
+最终目录结构：
 
-- Android SDK Platform & Build-Tools 35.
-- Android NDK (Side by side) 25 & CMake 3.22.1, they can be installed using SDK Manager in Android Studio or `sdkmanager` command line.
-- [KDE/extra-cmake-modules](https://github.com/KDE/extra-cmake-modules)
-- GNU Gettext >= 0.20 (for `msgfmt` binary; or install `appstream` if you really have to use gettext <= 0.19.)
+~~~text
+~/projects/
+├── apk-fcitx5/
+│   ├── app/
+│   ├── build-logic/
+│   ├── gradle/
+│   └── ...
+└── libs-prebuilt/
+    └── ...
+~~~
 
-### How to set up development environment
+如果构建时提示缺少 libs-prebuilt，检查它是否与主项目处于同一级目录，以及目录名是否完全一致。
 
-<details>
-<summary>Prerequisites for Windows</summary>
+## 3. 固定构建版本
 
-- Enable [Developer Mode](https://learn.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development) so that symlinks can be created without administrator privilege.
+本仓库当前使用以下版本。更换手机时按此版本准备 Android SDK 和 NDK，不要随意混用其他版本。
 
-- Enable symlink support for `git`:
+| 组件 | 固定版本 / 设置 |
+|---|---|
+| Android Gradle Plugin（AGP） | **9.6.0-alpha04** |
+| Gradle | **9.9.3** |
+| Android SDK Platform | **37** |
+| Android SDK Build Tools | **37.0.0** |
+| Android SDK Platform Tools | **37.0.0** |
+| Android NDK | **29.0.14206865**（r29） |
+| CMake | **4.2.1** |
+| Java | Gradle 运行环境使用 Java 17 或更高版本 |
+| 编译 ABI | **arm64-v8a** |
+| 构建类型 | **Debug** |
 
-    ```shell
-    git config --global core.symlinks true
-    ```
+本机约定路径：
 
-</details>
+| 项目 | 路径 |
+|---|---|
+| Android SDK | $HOME/android_dev/android-sdk |
+| Android NDK | $HOME/android_dev/android-ndk-r29 |
+| Gradle 用户目录 | $HOME/android_dev/android_cache/.gradle |
+| Android 主项目 | $HOME/projects/apk-fcitx5 |
+| 预编译库 | $HOME/projects/libs-prebuilt |
 
-First, clone this repository and fetch all submodules:
+确保 Termux 环境中的 ANDROID_SDK_ROOT 指向上述 SDK 目录，Java 环境可运行 Gradle，并且 NDK、Build Tools、Platform Tools、Platform 37 和 CMake 均已安装到 Gradle/Android SDK 能识别的位置。
 
-```shell
-git clone git@github.com:fcitx5-android/fcitx5-android.git
-git submodule update --init --recursive
-```
+Gradle 使用全局安装版本，不使用项目中的 gradlew。两个 Wrapper 配置文件也保留 Gradle 9.9.3 版本记录，方便核对。
 
-Install `extra-cmake-modules` and `gettext` with your system package manager:
+## 4. 编译 APK
 
-```shell
-# For Arch Linux (Arch has gettext in it's base meta package)
-sudo pacman -S extra-cmake-modules
+每次编译前进入主项目目录，使用全局 Gradle：
 
-# For Debian/Ubuntu
-sudo apt install extra-cmake-modules gettext
+~~~sh
+cd "$HOME/projects/apk-fcitx5"
+gradle assembleDebug
+~~~
 
-# For macOS
-brew install extra-cmake-modules gettext
+APK 输出位置：
 
-# For Windows, install MSYS2 and execute in its shell (UCRT64)
-pacman -S mingw-w64-ucrt-x86_64-extra-cmake-modules mingw-w64-ucrt-x86_64-gettext
-# then add C:\msys64\ucrt64\bin to PATH
-```
+~~~text
+app/build/outputs/apk/debug/
+~~~
 
-Install Android SDK Platform, Android SDK Build-Tools, Android NDK and cmake via SDK Manager in Android Studio:
+当前配置只构建 arm64-v8a Debug，不生成其他 ABI 的 APK。
 
-<details>
-<summary>Detailed steps (screenshots)</summary>
+## 5. 本仓库已做的个人化修改
 
-**Note:** These screenshots are for references and the versions in them may be out of date.
-The current recommended versions are recorded in [Versions.kt](build-logic/convention/src/main/kotlin/Versions.kt) file.
+以下是相对上游项目的主要构建配置调整。
 
-![Open SDK Manager](https://user-images.githubusercontent.com/13914967/202184493-3ee1546b-0a83-4cc9-9e41-d20b0904a0cf.png)
+### 5.1 预编译库独立存放
 
-![Install SDK Platform](https://user-images.githubusercontent.com/13914967/202184534-340a9e7c-7c42-49bd-9cf5-1ec9dcafcf32.png)
+- 将原先主项目内的 prebuilt 路径改为读取 **~/projects/libs-prebuilt**。
+- libs-prebuilt 使用独立 GitHub 仓库 **daiforge/libs-prebuilt**。
+- 构建时自动检查该目录；缺失时会给出明确的克隆提示。
+- 不需要把约 483 MB 的预编译库放进主项目目录。
 
-![Install SDK Build-Tools](https://user-images.githubusercontent.com/13914967/202185945-0c7a9f39-1fcc-4018-9c81-b3d2bf1c2d3f.png)
+### 5.2 Android / Native 工具链版本更新
 
-![Install NDK](https://user-images.githubusercontent.com/13914967/202185601-0cf877ea-e148-4b88-bd2f-70533189b3d4.png)
+- AGP：**9.6.0-alpha04**。
+- Gradle：**9.9.3**。
+- Compile SDK / Target SDK：**37**。
+- Build Tools / Platform Tools：**37.0.0**。
+- NDK：**29.0.14206865**。
+- CMake：**4.2.1**。
+- Java 源码兼容级别配置保留项目中的 Java 11 设置；运行 Gradle 的 JDK 使用 Java 17 或更高版本。
 
-![Install CMake](https://user-images.githubusercontent.com/13914967/202184655-3c1ab47c-432f-4bd7-a508-92096482de50.png)
+### 5.3 ARM64 Debug
 
-</details>
+- 在 gradle.properties 中设置 **buildABI=arm64-v8a**。
+- 默认只构建 ARM64 ABI 的 Debug APK，减少不需要的架构构建工作。
 
-### Trouble-shooting
+### 5.4 禁止自动生成 local.properties
 
-- Android Studio indexing takes forever to complete and cosumes a lot of memory.
+- Nix 开发环境关闭自动生成 local.properties。
+- 不要求把本机 SDK 绝对路径写入项目文件。
+- SDK 路径由本机 Android/Termux 环境提供。
 
-    Switch to "Project" view in the "Project" tool window (namely the file tree side bar), right click `lib/fcitx5/src/main/cpp/prebuilt` directory, then select "Mark Directory as > Excluded". You may also need to restart the IDE to interrupt ongoing indexing process.
+### 5.5 构建配置位置
 
-- Gradle error: "No variants found for ':app'. Check build files to ensure at least one variant exists." or "[CXX1210] <whatever>/CMakeLists.txt debug|arm64-v8a : No compatible library found"
+| 配置 | 文件 |
+|---|---|
+| AGP 和依赖版本 | gradle/libs.versions.toml |
+| Gradle 版本记录 | gradle/wrapper/gradle-wrapper.properties |
+| build-logic Gradle 版本记录 | build-logic/gradle/wrapper/gradle-wrapper.properties |
+| ABI 构建开关 | gradle.properties |
+| SDK / NDK / CMake 默认版本 | build-logic/convention/src/main/kotlin/Versions.kt |
+| Nix 工具链版本及 local.properties 开关 | flake.nix |
+| 外部预编译库目录 | build-logic/convention/src/main/kotlin/NativeBaseConventionPlugin.kt |
 
-    Examine if there are environment variables set such as `_JAVA_OPTIONS` or `JAVA_TOOL_OPTIONS`. You might want to clear them (maybe in the startup script `studio.sh` of Android Studio), as some gradle plugin treats anything in stderr as errors and aborts.
+修改工具链版本时，应同步检查上述相关配置，避免版本不一致。
 
-## Nix
+## 6. 更新主项目
 
-Appropriate Android SDK with NDK is available in the development shell.  The `gradlew` should work out-of-the-box, so you can install the app to your phone with `./gradlew installDebug` after applying the patch mentioned above. For development, you may want to install the unstable version of Android Studio, and point the project SDK path to `$ANDROID_SDK_ROOT` defined in the shell. Notice that Android Studio may generate wrong `local.properties` which sets the SDK location to `~/Android/SDK` (installed by SDK Manager). In such case, you need specify `sdk.dir` as the project SDK in that file manually, in case Android Studio sticks to the wrong global SDK.
+已经克隆过项目的设备，不要重复克隆。进入项目后获取远端更新并覆盖本地跟踪分支：
+
+~~~sh
+git -C "$HOME/projects/apk-fcitx5" fetch origin master
+git -C "$HOME/projects/apk-fcitx5" reset --hard origin/master
+~~~
+
+如果源码子模块指针发生变化，再同步源码子模块：
+
+~~~sh
+git -C "$HOME/projects/apk-fcitx5" submodule update --init --recursive
+~~~
+
+独立预编译库需要单独更新：
+
+~~~sh
+git -C "$HOME/projects/libs-prebuilt" pull --ff-only
+~~~
+
+注意：reset --hard 会丢弃主项目中未提交的本地修改；执行前先保存需要保留的改动。
