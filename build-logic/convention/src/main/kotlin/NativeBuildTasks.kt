@@ -35,9 +35,15 @@ data class CxxAbiInfo(
 )
 
 fun Project.getCxxAbiInfo(): CxxAbiInfo {
-    val jsonTask = tasks.withType<ExternalNativeBuildJsonTask>()
-        .sortedBy { it.name }
-        .lastOrNull()
+    val jsonTasks = tasks.withType<ExternalNativeBuildJsonTask>().toList()
+    val requestedVariant = gradle.startParameter.taskNames
+        .firstNotNullOfOrNull { taskName ->
+            Regex("assemble([A-Z][A-Za-z0-9]*)$").find(taskName)?.groupValues?.get(1)
+        }
+    val jsonTask = requestedVariant?.let { variant ->
+        jsonTasks.firstOrNull { it.name.endsWith(variant) }
+    } ?: jsonTasks.firstOrNull { it.name.endsWith("Debug") }
+        ?: jsonTasks.sortedBy { it.name }.lastOrNull()
         ?: error("No ExternalNativeBuildJsonTask found for $path")
     val model = jsonTask.abiModel()
     val cmake = model.variant.module.cmake?.cmakeExe
