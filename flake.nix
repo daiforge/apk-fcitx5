@@ -75,7 +75,7 @@
                     '';
                   }) {
                     androidStudio = final.androidStudioPackages.beta;
-                    generateLocalProperties = true;
+                    generateLocalProperties = false;
                     exportCMakeBin = true;
                   };
             });
