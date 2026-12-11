@@ -52,14 +52,9 @@ android {
 
 fcitxComponent {
     modifyFiles = mapOf(
-        "usr/share/fcitx5/addon/jyutping.conf" to {
-            it.writeText(
-                it.readText().replace(
-                    "Library=libjyutping",
-                    "Library=libIMEJyutping;libjyutping"
-                )
-            )
-        }
+        "usr/share/fcitx5/addon/jyutping.conf" to (
+            "Library=libjyutping" to "Library=libIMEJyutping;libjyutping"
+        )
     )
     installPrebuiltAssets = true
 }
