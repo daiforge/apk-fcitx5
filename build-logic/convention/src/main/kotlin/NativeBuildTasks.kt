@@ -10,6 +10,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
@@ -78,6 +79,12 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
     @get:Input
     abstract val destDir: Property<File>
 
+    @get:Input
+    abstract val modifyFileSearch: MapProperty<String, String>
+
+    @get:Input
+    abstract val modifyFileReplace: MapProperty<String, String>
+
     private fun exec(action: Action<ExecSpec>) {
         execOperations.exec(action).assertNormalExitValue()
     }
@@ -116,6 +123,16 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
             exec {
                 environment("DESTDIR", destDir.absolutePath)
                 commandLine(cmake, "--install", buildFolder, "--component", installComponent)
+            }
+        }
+        val replacements = modifyFileSearch.get()
+        val replacementValues = modifyFileReplace.get()
+        replacements.forEach { (relativePath, searchText) ->
+            val file = File(destDir, relativePath)
+            if (file.isFile) {
+                val replaceText = replacementValues[relativePath]
+                    ?: error("Missing replacement text for $relativePath")
+                file.writeText(file.readText().replace(searchText, replaceText))
             }
         }
     }
