@@ -44,11 +44,19 @@ cd "$HOME/projects"
 git clone --recurse-submodules git@github.com:daiforge/apk-fcitx5.git
 ~~~
 
-如果主项目已经克隆，但源码子模块尚未下载，可在主项目目录执行：
+如果主项目已经克隆，但源码子模块尚未下载，执行下面完整步骤。这里会递归初始化主项目及其源码依赖中的嵌套子模块：
 
 ~~~sh
-git -C "$HOME/projects/apk-fcitx5" submodule update --init --recursive
+PROJECT="$HOME/projects/apk-fcitx5"
+
+git -C "$PROJECT" submodule sync --recursive
+git -C "$PROJECT" submodule update --init --recursive
+
+echo "===== 检查所有源码子模块 ====="
+git -C "$PROJECT" submodule status --recursive
 ~~~
+
+检查状态时，每个子模块行首都不应出现 **-**（未初始化）、**+**（检出版本与主项目记录不一致）或 **U**（冲突）。该步骤只处理主项目声明的源码子模块，不会下载独立的 **libs-prebuilt**。
 
 ### 2.3 单独克隆预编译库
 
@@ -177,10 +185,12 @@ git -C "$HOME/projects/apk-fcitx5" fetch origin master
 git -C "$HOME/projects/apk-fcitx5" reset --hard origin/master
 ~~~
 
-如果源码子模块指针发生变化，再同步源码子模块：
+更新后同步子模块地址并递归更新源码子模块：
 
 ~~~sh
+git -C "$HOME/projects/apk-fcitx5" submodule sync --recursive
 git -C "$HOME/projects/apk-fcitx5" submodule update --init --recursive
+git -C "$HOME/projects/apk-fcitx5" submodule status --recursive
 ~~~
 
 独立预编译库需要单独更新：
