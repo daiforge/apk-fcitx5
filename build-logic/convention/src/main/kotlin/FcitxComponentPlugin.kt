@@ -47,13 +47,9 @@ class FcitxComponentPlugin : Plugin<Project> {
                 registerCMakeTask(target, "translation-file", "translation", project)
             }
             if (ext.excludeFiles.isNotEmpty()) {
-                deleteTask.get().apply {
+                deleteTask.configure {
                     dependsOn(installTask)
-                    doLast {
-                        ext.excludeFiles.forEach {
-                            project.assetsDir.resolve(it).delete()
-                        }
-                    }
+                    delete(ext.excludeFiles.map { project.assetsDir.resolve(it) })
                 }
             }
             if (ext.installPrebuiltAssets) {
