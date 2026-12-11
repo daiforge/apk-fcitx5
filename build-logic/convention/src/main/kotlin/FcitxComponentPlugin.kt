@@ -19,7 +19,7 @@ class FcitxComponentPlugin : Plugin<Project> {
     abstract class FcitxComponentExtension {
         var includeLibs: List<String> = emptyList()
         var excludeFiles: List<String> = emptyList()
-        var modifyFiles: Map<String, (File) -> Unit> = emptyMap()
+        var modifyFiles: Map<String, Pair<String, String>> = emptyMap()
         var installPrebuiltAssets: Boolean = false
     }
 
@@ -75,22 +75,16 @@ class FcitxComponentPlugin : Plugin<Project> {
         }
         project.gradle.projectsEvaluated {
             val abiInfo = sourceProject.getCxxAbiInfo()
+            val modifications = project.extensions.getByName<FcitxComponentExtension>(EXTENSION).modifyFiles
             val task = project.tasks.register<CMakeBuildInstallTask>(taskName) {
                 cmakeExecutable.set(abiInfo.cmakeExecutable)
                 cxxBuildFolder.set(abiInfo.cxxBuildFolder)
                 buildTarget.set(target)
                 installComponent.set(component)
                 destDir.set(project.assetsDir)
+                modifyFileSearch.set(modifications.mapValues { it.value.first })
+                modifyFileReplace.set(modifications.mapValues { it.value.second })
                 mustRunAfter(sourceProject.tasks.withType<ExternalNativeBuildJsonTask>())
-                doLast {
-                    val ext = project.extensions.getByName<FcitxComponentExtension>(EXTENSION)
-                    ext.modifyFiles.forEach { (path, function) ->
-                        val file = project.assetsDir.resolve(path)
-                        if (file.exists()) {
-                            function.invoke(file)
-                        }
-                    }
-                }
             }
             project.tasks.getByName(INSTALL_TASK).dependsOn(task)
         }
