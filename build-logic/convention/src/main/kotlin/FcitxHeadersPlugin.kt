@@ -57,9 +57,10 @@ class FcitxHeadersPlugin : Plugin<Project> {
     }
 
     private fun registerInstallTask(project: Project, name: String, component: String, dest: File) {
-        val abiModel = project.getCxxAbiModelProperty()
+        val abiInfo = project.getCxxAbiInfo()
         val task = project.tasks.register<CMakeBuildInstallTask>(name) {
-            cxxAbiModel.set(abiModel)
+            cmakeExecutable.set(abiInfo.cmakeExecutable)
+            cxxBuildFolder.set(abiInfo.cxxBuildFolder)
             installComponent.set(component)
             destDir.set(dest)
             mustRunAfter(project.tasks.withType<ExternalNativeBuildJsonTask>())
