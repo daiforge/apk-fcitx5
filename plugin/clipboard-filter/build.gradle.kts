@@ -37,7 +37,7 @@ val minifyClearUrlsRules = tasks.register<ClearUrlsRulesTask>("minifyClearUrlsRu
 
 androidComponents {
     onVariants(selector().all()) { variant ->
-        variant.sources.assets.addGeneratedDirectory(
+        variant.sources.assets.addGeneratedSourceDirectory(
             minifyClearUrlsRules,
             ClearUrlsRulesTask::outputDirectory
         )
