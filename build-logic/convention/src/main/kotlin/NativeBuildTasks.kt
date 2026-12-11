@@ -95,7 +95,7 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
                 environment("DESTDIR", destDir.absolutePath)
                 commandLine(
                     cmake,
-                    "--install", cxxAbiModel.cxxBuildFolder,
+                    "--install", buildFolder,
                     "--component", installComponent
                 )
             }
