@@ -35,7 +35,14 @@ val minifyClearUrlsRules = tasks.register<ClearUrlsRulesTask>("minifyClearUrlsRu
     outputDirectory.set(layout.buildDirectory.dir("generated/clearurls-assets"))
 }
 
-android.sourceSets.getByName("main").assets.srcDir(minifyClearUrlsRules)
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedDirectory(
+            minifyClearUrlsRules,
+            ClearUrlsRulesTask::outputDirectory
+        )
+    }
+}
 
 dependencies {
     implementation(project(":lib:plugin-base"))
