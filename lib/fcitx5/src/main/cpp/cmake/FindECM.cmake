@@ -1,15 +1,27 @@
-if(DEFINED ENV{ECM_DIR})
-    set(ECM_DIR $ENV{ECM_DIR})
-elseif(CMAKE_HOST_WIN32)
-    set(ECM_DIR "C:/msys64/ucrt64/share/ECM/cmake")
-elseif(CMAKE_HOST_APPLE)
-    if(CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "arm64")
-        set(ECM_DIR /opt/homebrew/share/ECM/cmake)
-    else()
-        set(ECM_DIR /usr/local/share/ECM/cmake)
-    endif()
-else()
-    set(ECM_DIR /usr/share/ECM/cmake)
+# Locate Extra CMake Modules without assuming a fixed installation prefix.
+# Supports Termux, Linux, macOS and other CMake package search locations.
+
+if(WIN32)
+    message(FATAL_ERROR
+        "Fcitx5 Android Termux build is not supported on Windows. "
+        "Build this project in Termux or a Linux environment."
+    )
 endif()
 
-find_package(ECM REQUIRED CONFIG)
+set(_ECM_HINTS)
+if(DEFINED ENV{ECM_DIR} AND NOT "$ENV{ECM_DIR}" STREQUAL "")
+    list(APPEND _ECM_HINTS "$ENV{ECM_DIR}")
+endif()
+if(DEFINED ENV{PREFIX} AND NOT "$ENV{PREFIX}" STREQUAL "")
+    list(APPEND _ECM_HINTS
+        "$ENV{PREFIX}/share/ECM/cmake"
+        "$ENV{PREFIX}/lib/cmake/ECM"
+    )
+endif()
+
+find_package(ECM REQUIRED CONFIG
+    HINTS ${_ECM_HINTS}
+    PATH_SUFFIXES share/ECM/cmake lib/cmake/ECM
+)
+
+unset(_ECM_HINTS)
