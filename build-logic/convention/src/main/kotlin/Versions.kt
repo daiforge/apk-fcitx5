@@ -8,13 +8,14 @@ import org.gradle.api.JavaVersion
 object Versions {
 
     val java = JavaVersion.VERSION_11
-    const val compileSdk = 36
+    const val compileSdk = 37
     const val minSdk = 23
-    const val targetSdk = 36
+    const val targetSdk = 37
 
-    const val defaultCMake = "3.31.6"
-    const val defaultNDK = "28.0.13004108"
-    const val defaultBuildTools = "36.1.0"
+    const val defaultCMake = "4.2.1"
+    const val defaultNDK = "29.0.14206865"
+    const val defaultBuildTools = "37.0.0"
+    const val defaultPlatformTools = "37.0.0"
 
     // NOTE: increase this value to bump version code
     const val baseVersionCode = 11
