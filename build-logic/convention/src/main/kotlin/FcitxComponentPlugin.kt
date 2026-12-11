@@ -75,8 +75,7 @@ class FcitxComponentPlugin : Plugin<Project> {
         }
         val abiModel = sourceProject.getCxxAbiModelProperty()
         val task = project.tasks.register<CMakeBuildInstallTask>(taskName) {
-            cmakeExecutable.set(abiModel.map { it.variant.module.cmake!!.cmakeExe!!.toString() })
-            cxxBuildFolder.set(abiModel.map { it.cxxBuildFolder.toString() })
+            cxxAbiModel.set(abiModel)
             buildTarget.set(target)
             installComponent.set(component)
             destDir.set(project.assetsDir)
