@@ -12,10 +12,11 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
-import org.gradle.kotlin.dsl.property
 import org.gradle.kotlin.dsl.withType
 import org.gradle.process.ExecOperations
 import org.gradle.process.ExecSpec
@@ -29,35 +30,29 @@ fun ExternalNativeBuildJsonTask.abiModel(): CxxAbiModel {
 }
 
 /**
- * This function contains `configureEach` call, to avoid "task warming-up failure",
- * **DO NOT** call this during other tasks' configuration
+ * This function contains configureEach call, to avoid task warming-up failure.
+ * Do not call this during other tasks' configuration.
  */
-fun Project.getCxxAbiModelProperty(): Property<CxxAbiModel> {
-    val abiModel: Property<CxxAbiModel> = project.objects.property()
-    tasks.withType<ExternalNativeBuildJsonTask>().configureEach {
-        doFirst {
-            // `CxxAbiModel.rewriteWithLocations` requires a "Non-default logger"
-            // https://cs.android.com/android-studio/platform/tools/base/+/mirror-goog-studio-main:build-system/gradle-core/src/main/java/com/android/build/gradle/internal/cxx/configure/NativeLocationsBuildService.kt;drc=b5516899015633c99dc64b510d9729c4e001e89c;l=67
-            // just supply a random LoggingEnvironment or whatever this is
-            PassThroughRecordingLoggingEnvironment().use {
-                abiModel.set(
-                    abiModel().rewriteWithLocations(nativeLocationsBuildService.get())
-                )
+fun Project.getCxxAbiModelProperty(): Provider<CxxAbiModel> =
+    providers.provider {
+        val jsonTask = tasks.withType<ExternalNativeBuildJsonTask>()
+            .sortedBy { it.name }
+            .lastOrNull { task ->
+                task.state.executed || task.state.upToDate || task.state.skipped
             }
+            ?: error("No ExternalNativeBuildJsonTask has completed for $path")
+        PassThroughRecordingLoggingEnvironment().use {
+            jsonTask.abiModel().rewriteWithLocations(jsonTask.nativeLocationsBuildService.get())
         }
     }
-    return abiModel
-}
 
 abstract class CMakeBuildInstallTask : DefaultTask() {
     @get:Inject
     abstract val execOperations: ExecOperations
 
-    @get:Input
-    abstract val cmakeExecutable: Property<String>
-
-    @get:Input
-    abstract val cxxBuildFolder: Property<String>
+    // Resolved only after the matching AGP native configuration task has completed.
+    @get:Internal
+    abstract val cxxAbiModel: Property<CxxAbiModel>
 
     @get:Input
     @get:Optional
@@ -76,38 +71,29 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
 
     @TaskAction
     fun execute() {
-        val cmake = cmakeExecutable.get()
-        val buildFolder = cxxBuildFolder.get()
+        val cxxAbiModel = this.cxxAbiModel.get()
         val buildTarget = this.buildTarget.getOrElse("")
         val installComponent = this.installComponent.getOrElse("")
         val destDir = this.destDir.get()
+        val cmake = cxxAbiModel.variant.module.cmake!!.cmakeExe!!
         if (buildTarget.isNotEmpty()) {
             exec {
-                commandLine(
-                    cmake,
-                    "--build", buildFolder,
-                    "--target", buildTarget
-                )
+                commandLine(cmake, "--build", cxxAbiModel.cxxBuildFolder, "--target", buildTarget)
             }
         }
         if (installComponent.isNotEmpty()) {
             exec {
                 environment("DESTDIR", destDir.absolutePath)
-                commandLine(
-                    cmake,
-                    "--install", buildFolder,
-                    "--component", installComponent
-                )
+                commandLine(cmake, "--install", cxxAbiModel.cxxBuildFolder, "--component", installComponent)
             }
         }
     }
 }
 
 /**
- * Important: make sure that the task runs after than the native task
- * Since we can't declare the dependency relationship, a weaker running order constraint must be enforced
+ * Important: make sure that the task runs after than the native task.
+ * Since we can't declare the dependency relationship, a weaker running order constraint must be enforced.
  */
-
 fun Task.runAfterNativeBuild(project: Project) {
     project.tasks.withType<ExternalNativeBuildTask>().all externalNativeBuild@{
         this@runAfterNativeBuild.mustRunAfter(this@externalNativeBuild)
