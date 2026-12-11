@@ -16,6 +16,13 @@ dependencyResolutionManagement {
     }
 }
 
+// This project relies on the Android/Termux native toolchain and is not supported on Windows.
+if (System.getProperty("os.name").lowercase().contains("windows")) {
+    throw GradleException(
+        "Windows is not supported. Build apk-fcitx5 in Termux or a Linux environment."
+    )
+}
+
 rootProject.name = "fcitx5-android"
 
 include(":lib:common")
