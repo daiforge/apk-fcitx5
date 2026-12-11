@@ -119,7 +119,7 @@ APK 目录：`app/build/outputs/apk/debug/`。当前只构建 `arm64-v8a` Debug�
 
 ## 7. 常见依赖问题
 
-**ECM 找不到：**
+**ECM 找不到：** 原因是旧版 `FindECM.cmake` 写死 `/usr/share/ECM/cmake`，Termux 安装位置不同。现已改为自动搜索（包含 `$PREFIX`），无需手动设置 `ECM_DIR`。Windows 会在 Gradle 配置阶段停止并说明不支持。若未安装 ECM：
 
 ~~~sh
 pkg install -y x11-repo
