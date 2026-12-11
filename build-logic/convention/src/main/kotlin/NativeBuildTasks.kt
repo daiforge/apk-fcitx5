@@ -85,6 +85,11 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
     @get:Input
     abstract val modifyFileReplace: MapProperty<String, String>
 
+    init {
+        modifyFileSearch.convention(emptyMap())
+        modifyFileReplace.convention(emptyMap())
+    }
+
     private fun exec(action: Action<ExecSpec>) {
         execOperations.exec(action).assertNormalExitValue()
     }
