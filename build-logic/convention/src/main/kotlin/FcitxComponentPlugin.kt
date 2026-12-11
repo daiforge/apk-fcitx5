@@ -73,9 +73,10 @@ class FcitxComponentPlugin : Plugin<Project> {
         } else {
             "installLibrary$componentName[${sourceProject.name}]"
         }
-        val abiModel = sourceProject.getCxxAbiModelProperty()
+        val abiInfo = sourceProject.getCxxAbiInfo()
         val task = project.tasks.register<CMakeBuildInstallTask>(taskName) {
-            cxxAbiModel.set(abiModel)
+            cmakeExecutable.set(abiInfo.cmakeExecutable)
+            cxxBuildFolder.set(abiInfo.cxxBuildFolder)
             buildTarget.set(target)
             installComponent.set(component)
             destDir.set(project.assetsDir)
