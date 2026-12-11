@@ -45,10 +45,10 @@ class FcitxHeadersPlugin : Plugin<Project> {
                 }
             }
         }
-        registerInstallTask(target, HEADERS_TASK, "header", target.headersInstallDir)
         registerCleanTask(target)
         target.extensions.create<FcitxHeadersExtension>(EXTENSION)
         target.afterEvaluate {
+            registerInstallTask(target, HEADERS_TASK, "header", target.headersInstallDir)
             val ext = extensions.getByName<FcitxHeadersExtension>(EXTENSION)
             if (ext.installDevelComponent) {
                 registerInstallTask(target, DEVEL_TASK, "Devel", target.develComponentInstallDir)
