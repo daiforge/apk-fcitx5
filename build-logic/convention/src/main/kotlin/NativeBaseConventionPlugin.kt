@@ -4,6 +4,7 @@
  */
 
 import com.android.build.api.dsl.CommonExtension
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.Delete
@@ -13,7 +14,10 @@ import org.gradle.kotlin.dsl.register
 open class NativeBaseConventionPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
-        val prebuiltDir = target.rootProject.projectDir.resolve("lib/fcitx5/src/main/cpp/prebuilt")
+        val prebuiltDir = target.rootProject.projectDir.parentFile.resolve("libs-prebuilt")
+        if (!prebuiltDir.isDirectory) {
+            throw GradleException("Missing external prebuilt repository: ${prebuiltDir.absolutePath}. Clone git@github.com:daiforge/libs-prebuilt.git into ~/projects/libs-prebuilt.")
+        }
         val isBuildingBundle = target.rootProject.gradle.startParameter.taskNames.any {
             it.startsWith("${target.path}:bundle")
         }
