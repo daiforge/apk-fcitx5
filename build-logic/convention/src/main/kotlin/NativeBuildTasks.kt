@@ -46,10 +46,10 @@ fun Project.getCxxAbiInfo(): CxxAbiInfo {
         ?: jsonTasks.sortedBy { it.name }.lastOrNull()
         ?: error("No ExternalNativeBuildJsonTask found for $path")
     val model = jsonTask.abiModel()
-    val cmake = model.variant.module.cmake?.cmakeExe
-        ?: error("CMake executable is unavailable for $path")
+    // AGP exposes a configuration-time placeholder here on Termux.
+    // Resolve cmake through the process PATH when the install task executes.
     return CxxAbiInfo(
-        cmakeExecutable = cmake.toString(),
+        cmakeExecutable = "cmake",
         cxxBuildFolder = model.cxxBuildFolder.absolutePath
     )
 }
