@@ -2,8 +2,6 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later
  * SPDX-FileCopyrightText: Copyright 2024-2025 Fcitx5 for Android Contributors
  */
-import com.android.build.gradle.internal.cxx.configure.rewriteWithLocations
-import com.android.build.gradle.internal.cxx.logging.PassThroughRecordingLoggingEnvironment
 import com.android.build.gradle.internal.cxx.model.CxxAbiModel
 import com.android.build.gradle.tasks.ExternalNativeBuildJsonTask
 import com.android.build.gradle.tasks.ExternalNativeBuildTask
@@ -12,9 +10,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.provider.Property
-import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.withType
@@ -30,29 +26,37 @@ fun ExternalNativeBuildJsonTask.abiModel(): CxxAbiModel {
 }
 
 /**
- * This function contains configureEach call, to avoid task warming-up failure.
- * Do not call this during other tasks' configuration.
+ * Extract only immutable path strings while configuring the project.
+ * The AGP model is never stored in a Gradle task property or provider.
  */
-fun Project.getCxxAbiModelProperty(): Provider<CxxAbiModel> =
-    providers.provider {
-        val jsonTask = tasks.withType<ExternalNativeBuildJsonTask>()
-            .sortedBy { it.name }
-            .lastOrNull { task ->
-                task.state.executed || task.state.upToDate || task.state.skipped
-            }
-            ?: error("No ExternalNativeBuildJsonTask has completed for $path")
-        PassThroughRecordingLoggingEnvironment().use {
-            jsonTask.abiModel().rewriteWithLocations(jsonTask.nativeLocationsBuildService.get())
-        }
-    }
+data class CxxAbiInfo(
+    val cmakeExecutable: String,
+    val cxxBuildFolder: String
+)
+
+fun Project.getCxxAbiInfo(): CxxAbiInfo {
+    val jsonTask = tasks.withType<ExternalNativeBuildJsonTask>()
+        .sortedBy { it.name }
+        .lastOrNull()
+        ?: error("No ExternalNativeBuildJsonTask found for $path")
+    val model = jsonTask.abiModel()
+    val cmake = model.variant.module.cmake?.cmakeExe
+        ?: error("CMake executable is unavailable for $path")
+    return CxxAbiInfo(
+        cmakeExecutable = cmake.toString(),
+        cxxBuildFolder = model.cxxBuildFolder.absolutePath
+    )
+}
 
 abstract class CMakeBuildInstallTask : DefaultTask() {
     @get:Inject
     abstract val execOperations: ExecOperations
 
-    // Resolved only after the matching AGP native configuration task has completed.
-    @get:Internal
-    abstract val cxxAbiModel: Property<CxxAbiModel>
+    @get:Input
+    abstract val cmakeExecutable: Property<String>
+
+    @get:Input
+    abstract val cxxBuildFolder: Property<String>
 
     @get:Input
     @get:Optional
@@ -71,20 +75,20 @@ abstract class CMakeBuildInstallTask : DefaultTask() {
 
     @TaskAction
     fun execute() {
-        val cxxAbiModel = this.cxxAbiModel.get()
+        val cmake = cmakeExecutable.get()
+        val buildFolder = cxxBuildFolder.get()
         val buildTarget = this.buildTarget.getOrElse("")
         val installComponent = this.installComponent.getOrElse("")
         val destDir = this.destDir.get()
-        val cmake = cxxAbiModel.variant.module.cmake!!.cmakeExe!!
         if (buildTarget.isNotEmpty()) {
             exec {
-                commandLine(cmake, "--build", cxxAbiModel.cxxBuildFolder, "--target", buildTarget)
+                commandLine(cmake, "--build", buildFolder, "--target", buildTarget)
             }
         }
         if (installComponent.isNotEmpty()) {
             exec {
                 environment("DESTDIR", destDir.absolutePath)
-                commandLine(cmake, "--install", cxxAbiModel.cxxBuildFolder, "--component", installComponent)
+                commandLine(cmake, "--install", buildFolder, "--component", installComponent)
             }
         }
     }
