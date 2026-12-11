@@ -30,11 +30,11 @@
 
               # Update versions here
               # This should match to build-logic/convention/src/main/kotlin/Versions.kt
-              cmakeVersion = "3.31.6";
-              buildToolsVersion = "36.1.0";
-              platformToolsVersion = "36.0.2";
-              platformVersion = "36";
-              ndkVersion = "28.0.13004108";
+              cmakeVersion = "4.2.1";
+              buildToolsVersion = "37.0.0";
+              platformToolsVersion = "37.0.0";
+              platformVersion = "37";
+              ndkVersion = "29.0.14206865";
 
               includeNDK = true;
               androidComposition = final.androidenv.composeAndroidPackages {
